@@ -261,6 +261,22 @@ ifdef LOCAL_DEX_PREOPT
   my_dexpreopt_deps += $(my_dexpreopt_images)
   my_dexpreopt_deps += $(DEXPREOPT_BOOTCLASSPATH_DEX_FILES)
 
+  # System server jars: depend on the preceding jars' dex jars and copy this one, for the class
+  # loader contexts of dexpreopt.go.
+  ifneq (,$(filter $(LOCAL_MODULE),$(PRODUCT_SYSTEM_SERVER_JARS)))
+    my_system_server_jars_before :=
+    my_system_server_jar_found :=
+    $(foreach j,$(PRODUCT_SYSTEM_SERVER_JARS),\
+      $(if $(filter $(LOCAL_MODULE),$(j)),$(eval my_system_server_jar_found := true),\
+        $(if $(my_system_server_jar_found),,$(eval my_system_server_jars_before += $(j)))))
+    my_dexpreopt_deps += $(foreach j,$(my_system_server_jars_before),\
+      $(SOONG_OUT_DIR)/system_server_dexjars/$(j).jar)
+    $(eval $(call copy-one-file,$(my_dex_jar),$(SOONG_OUT_DIR)/system_server_dexjars/$(LOCAL_MODULE).jar))
+    $(my_dexpreopt_zip): $(SOONG_OUT_DIR)/system_server_dexjars/$(LOCAL_MODULE).jar
+    my_system_server_jars_before :=
+    my_system_server_jar_found :=
+  endif
+
   $(my_dexpreopt_zip): PRIVATE_MODULE := $(LOCAL_MODULE)
   $(my_dexpreopt_zip): $(my_dexpreopt_deps)
   $(my_dexpreopt_zip): | $(DEXPREOPT_GEN_DEPS)
