@@ -19,3 +19,6 @@
 # capitalized by convention.
 
 BUILD_ID=QQ3A.200805.001
+
+# EulerOS sets its version as the build ID.
+-include vendor/euler/common/config/version.mk
